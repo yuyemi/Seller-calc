@@ -24,19 +24,18 @@
   table { width:100%; border-collapse:collapse; font-size:14px; }
   td { padding:6px 0; border-bottom:1px solid var(--line); }
   td:last-child { text-align:right; }
-  .locked { opacity:.7; font-size:13px; line-height:1.6; }
+  .locked { opacity:.55; font-size:13px; line-height:1.6; }
   .tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-left:6px; }
   .warn { color:var(--warn); font-size:12.5px; line-height:1.5; margin-top:8px; }
-  .note { color:var(--muted); font-size:12.5px; line-height:1.5; margin-top:8px; }
-  footer { color:var(--muted); font-size:12px; line-height:1.65; }
-  footer p { margin:6px 0; }
+  .note { color:var(--muted); font-size:12.5px; line-height:1.5; }
+  footer { color:var(--muted); font-size:12px; line-height:1.6; }
   a { color:inherit; }
 </style>
 </head>
 <body>
 <main>
-  <h1>진짜 순이익 간이 계산기</h1>
-  <p class="sub">상품 1개 기준 · 수수료·원가·배송·광고비를 반영해 예상 정산액을 계산합니다.</p>
+  <h1>진짜 순이익 간이 계산기 <span class="tag">v0.4</span></h1>
+  <p class="sub">상품 1개 기준 · 수수료·원가·배송·광고비를 반영해 통장에 남는 금액을 계산합니다.</p>
 
   <div class="card">
     <label for="platform">판매 플랫폼</label>
@@ -106,16 +105,18 @@
   </div>
 
   <div class="card locked">
-    <b>전체 정산 대사 키트 (엑셀) <span class="tag">준비 중</span></b><br>
+    <b>유료 키트에서 열리는 것 <span class="tag">준비 중</span></b><br>
     · 다품종·다건 정산 대사 (정산서 vs 계산 차액)<br>
     · 부가세·반품·부분환불 누수 점검<br>
     · 쿠팡 카테고리 세부 요율 전체 · 월 서비스 이용료 반영
   </div>
 
+  <!-- CTA_SLOT: 무료 계산기 하단 유입 문구 (뮤즈 문구 확정·관리자 승인 후 삽입) -->
+
   <footer>
-    <p><b>출처</b> 스마트스토어 고객센터(faqId 5004 · 15759 · 3558 · 3694), 쿠팡 마켓플레이스 공식 안내(2025-08-04) 및 Fee-Table(2019-11-25, 참고용). 확인일 2026-12-25.</p>
-    <p><b>안내 및 면책</b> 본 계산기는 공개 안내를 바탕으로 만든 참고용 도구이며, 세무·회계·법률 자문을 대체하지 않습니다. 프로모션·판매자 등급·계약 조건·요율 개정 등에 따라 실제 정산액과 차이가 날 수 있습니다. 중요한 의사결정 전에는 반드시 각 마켓 판매자센터 공지 및 전문가에게 확인해 주세요.</p>
-    <p><b>상표 및 제휴</b> 본 페이지에 언급된 네이버, 스마트스토어, Npay, 쿠팡 등 명칭은 각 회사의 상표이며 요율 설명을 위한 목적으로만 사용됩니다. 본 도구는 각 마켓 운영사와 공식 제휴 관계가 없습니다.</p>
+    수수료율 출처: 스마트스토어 고객센터(faqId 5004 · 15759 · 3558 · 3694), 쿠팡 마켓플레이스 공식 안내(2025-08-04) 및 Fee-Table(2019-11-25, 참고용). 확인 2026-12-25. 요율은 바뀔 수 있어 결제 전 공식 안내를 확인하세요.<br>
+    이 계산기는 참고용 도구이며 세무·회계·법률 자문이 아닙니다. 실제 정산액과 차이가 날 수 있습니다. 프로모션·판매자 등급·계약 조건·요율 개정 등에 따라 차이가 커질 수 있으니, 중요한 의사결정 전에는 반드시 각 마켓 판매자센터 공지 및 전문가에게 확인해 주세요.<br>
+    네이버·스마트스토어·Npay·쿠팡의 공식 로고를 사용하지 않으며, 각 사와 공식 제휴 관계가 없습니다. 페이지에 언급된 네이버, 스마트스토어, Npay, 쿠팡 등 명칭은 각 회사의 상표이며 요율 설명을 위한 목적으로만 사용됩니다.
   </footer>
 </main>
 <script>
@@ -140,20 +141,20 @@ function sync() {
 }
 
 function calc() {
-  const num = id => Math.max(0, +$(id).value || 0);
+  const num = id => Math.max(0, +$(id).value || 0);   // 음수 키보드 입력 방어
   const price = num('price'), cost = num('cost');
   const ship = num('ship'), shipCost = num('shipCost'), ad = num('ad');
   const ss = $('platform').value === 'smartstore';
   let npay = 0, fee = 0, feeRate = 0, npayRate = 0;
   if (ss) {
-    npayRate = +$('ssGrade').value;
-    feeRate = +$('ssFeeType').value;
-    npay = rdown((price + ship) * npayRate / 100);
+    npayRate = +$('ssGrade').value;                 // 부가세 포함
+    feeRate = +$('ssFeeType').value;                // 부가세 포함, 대체 적용
+    npay = rdown((price + ship) * npayRate / 100);  // 상품금액+초기배송비, 원 미만 절사
     const raw = price * feeRate / 100;
     fee = $('ssRound').value === 'round' ? rround(raw) : ($('ssRound').value === 'up' ? rup(raw) : rdown(raw));
   } else {
-    feeRate = +$('cpCategory').value;
-    fee = rround(price * feeRate / 100 * 1.1);
+    feeRate = +$('cpCategory').value;               // 부가세 별도
+    fee = rround(price * feeRate / 100 * 1.1);      // 최종 구매가 기준 ×1.1
   }
   const netAt = (p) => {
     let n = 0, f = 0;
@@ -164,6 +165,7 @@ function calc() {
   };
   const net = netAt(price);
   const margin = price > 0 ? (net / price * 100) : 0;
+  // 손익분기 판매가: 고객 결제 배송비 수입까지 반영해 순이익이 0 이상이 되는 가장 낮은 판매가 (원 단위 정수 탐색)
   let be = 0;
   if (netAt(0) < 0) {
     let lo = 0, hi = 1;
@@ -185,7 +187,7 @@ function calc() {
   $('rMargin').textContent = margin.toFixed(1) + '%';
   $('rBreakeven').textContent = won(be);
   $('fixedNote').textContent = ss
-    ? 'Npay 수수료 = (상품금액+초기배송비) × 등급 요율, 합산 후 원 미만 절사 기준. 판매수수료 = 상품금액 × 3% 또는 1%. (공식 문서 미명시 항목으로, 정산서 방식에 따라 최대 1원 차이가 날 수 있습니다.)'
+    ? 'Npay 수수료 = (상품금액+초기배송비) × 등급 요율, 합산 후 원 미만 절사. 판매수수료 = 상품금액 × 3% 또는 1%. 공식 문서 미명시 항목은 설정 칸에서 변경 가능하며, 실제 정산액과 최대 1원 차이가 발생할 수 있습니다.'
     : '쿠팡 월 서비스 이용료 55,000원(VAT 포함)은 배송비 제외 월 매출 100만원 이상인 달에 1회 부과되는 별도 고정비 — 이 건당 계산에는 미반영.';
 }
 

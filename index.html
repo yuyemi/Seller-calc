@@ -14,7 +14,13 @@
   .sub { color:var(--muted); font-size:13px; margin:0 0 18px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
   label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
-  input, select { width:100%; padding:10px 12px; font-size:15px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); }
+  input, select, textarea { width:100%; padding:10px 12px; font-size:15px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); }
+  textarea { font-family:inherit; resize:vertical; min-height:64px; }
+  .cta { background:var(--card); border:1px dashed var(--line); border-radius:14px; padding:12px 14px; margin-bottom:14px; font-size:14px; text-align:center; }
+  .fb button { margin-top:10px; border:0; border-radius:10px; background:var(--accent); color:#fff; padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer; }
+  .fb button:disabled { opacity:.6; cursor:default; }
+  .fb .note { margin-top:8px; min-height:1.4em; }
+  .fb .err { color:#e5484d; }
   .row { display:flex; gap:10px; }
   .row > div { flex:1; }
   .result { font-size:15px; }
@@ -111,7 +117,17 @@
     · 쿠팡 카테고리 세부 요율 전체 · 월 서비스 이용료 반영
   </div>
 
-  <!-- CTA_SLOT: 무료 계산기 하단 유입 문구 (뮤즈 문구 확정·관리자 승인 후 삽입) -->
+  <!-- CTA_SLOT -->
+  <div class="cta">1건 계산해 보셨다면, 전체 주문 대사 엑셀 키트도 준비 중입니다</div>
+
+  <!-- 한 줄 피드백: 구글 폼 연결 (로그인·이메일 수집 없음, 2026-12-26) -->
+  <div class="card fb">
+    <label for="fbText" style="margin-top:0">한 줄 피드백 <span class="tag">로그인 없이</span></label>
+    <div class="note" style="margin-bottom:8px">실제 정산액과 달랐던 부분, 불편한 점, 추가됐으면 하는 기능을 편하게 남겨 주세요.</div>
+    <textarea id="fbText" rows="2" maxlength="500" aria-label="한 줄 피드백 입력" placeholder="예: 실제 정산액이 계산보다 30원 높았어요 / 이런 기능이 있으면 좋겠어요"></textarea>
+    <button type="button" id="fbSend">의견 보내기</button>
+    <div class="note" id="fbMsg" role="status" aria-live="polite"></div>
+  </div>
 
   <footer>
     수수료율 출처: 스마트스토어 고객센터(faqId 5004 · 15759 · 3558 · 3694), 쿠팡 마켓플레이스 공식 안내(2025-08-04) 및 Fee-Table(2019-11-25, 참고용). 확인 2026-12-25. 요율은 바뀔 수 있어 결제 전 공식 안내를 확인하세요.<br>
@@ -196,6 +212,45 @@ function calc() {
   $(id).addEventListener('change', sync);
 });
 sync();
+</script>
+<script>
+(function () {
+  // 한 줄 피드백 → Google Forms (필수: 한 줄 피드백 / 선택: 유입 출처)
+  var FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdNzmxAn7PzTEx7LKQa_98yQrALG9Fr1tKkq0lmNT4GtBN3NQ/formResponse';
+  var ENTRY_FEEDBACK = 'entry.634383268';
+  var ENTRY_SOURCE = 'entry.1077209468';
+  var src = 'direct';
+  try { src = (new URLSearchParams(location.search).get('src') || '').trim().slice(0, 100) || 'direct'; } catch (e) {}
+  var input = document.getElementById('fbText');
+  var btn = document.getElementById('fbSend');
+  var msg = document.getElementById('fbMsg');
+  if (!input || !btn || !msg) return;
+
+  function send() {
+    var text = input.value.trim();
+    msg.className = 'note';
+    if (!text) { msg.textContent = '의견을 한 줄 적어 주세요.'; msg.className = 'note err'; input.focus(); return; }
+    btn.disabled = true;
+    msg.textContent = '보내는 중…';
+    var body = new URLSearchParams();
+    body.append(ENTRY_FEEDBACK, text);
+    body.append(ENTRY_SOURCE, src);
+    fetch(FORM, { method: 'POST', mode: 'no-cors', body: body })
+      .then(function () {
+        input.value = '';
+        msg.textContent = '의견 감사합니다! 다음 버전에 반영하겠습니다.';
+      })
+      .catch(function () {
+        msg.textContent = '전송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+        msg.className = 'note err';
+      })
+      .then(function () { btn.disabled = false; });
+  }
+  btn.addEventListener('click', send);
+  input.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') send();
+  });
+})();
 </script>
 </body>
 </html>
